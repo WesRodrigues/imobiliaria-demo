@@ -2,7 +2,7 @@
 Catálogo estático responsivo com pesquisa, filtro de finalidade/tipo/bairro/preço, ordenação, galeria e links individuais. Marca, imóveis e imagens são fictícios.
 
 ## Cloudflare Workers
-Importe este repositório e use o comando de deploy `npx wrangler deploy`. Não é necessário comando de build nem backend. O arquivo wrangler.jsonc configura os arquivos estáticos.
+Importe este repositório e use o comando de deploy `npx wrangler deploy`. Não é necessário comando de build ou servidor dedicado. O Worker entrega as imagens públicas da planilha no mesmo domínio do site. O arquivo wrangler.jsonc configura os arquivos estáticos.
 
 ## Editar catálogo
 [Cadastro no Google Sheets](https://docs.google.com/spreadsheets/d/13gxtNWWq1cRKqIdZYZkk0g2M7MWn7dMQhQdHwueOKQM/edit).

@@ -36,7 +36,7 @@ const numeric=x=>typeof x==="number"?x:Number(String(x??"").replace(/R\$\s*/g,""
 const keys=["id","title","type","purpose","price","district","city","area","beds","baths","parking","status","featured","description","image1","image2"];
 let data=DEMO,hasLive=false,selected=null,photoIndex=0,photos=[];
 function wa(message){return "https://wa.me/"+WHATSAPP+"?text="+encodeURIComponent(message)}
-function photoURL(v){const s=text(v);if(/^[a-z0-9_-]+\.(webp|jpg|jpeg|png)$/i.test(s))return s;try{const u=new URL(s);if(u.protocol==="https:")return u.href}catch{}return ""}
+function photoURL(v){const s=text(v);if(/^[a-z0-9_-]+\.(webp|jpg|jpeg|png)$/i.test(s))return s;try{const u=new URL(s);if(u.protocol==="https:"&&u.hostname==="docs.google.com"&&u.pathname.startsWith("/sheets-images-rt/"))return "/api/foto?url="+encodeURIComponent(u.href);if(u.protocol==="https:")return u.href}catch{}return ""}
 function setPhoto(img,url){img.onerror=()=>{img.onerror=null;img.removeAttribute("src");img.style.background="#d7ded6";};if(url){img.src=url}else{img.removeAttribute("src")}}
 function parseRows(rows){const seen=new Set();return rows.map(r=>Object.fromEntries(keys.map((k,i)=>[k,r.c?.[i]?.v??""]))).filter(p=>text(p.id)&&text(p.title)&&!seen.has(text(p.id))&&seen.add(text(p.id))).map(p=>{for(const k of keys)p[k]=["price","area","beds","baths","parking"].includes(k)?numeric(p[k]):text(p[k]);return p}).filter(p=>Number.isFinite(p.price)&&p.price>=0)}
 function el(tag,cls,value){const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=value;return n}
