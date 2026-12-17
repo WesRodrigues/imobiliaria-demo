@@ -55,7 +55,47 @@ $("share").onclick=async()=>{try{await navigator.clipboard.writeText(location.hr
 $("contact").href=wa("Olá! Gostaria de conversar sobre imóveis.");
 $("filters").addEventListener("submit",e=>{e.preventDefault();render();$("imoveis").scrollIntoView({behavior:"smooth"})});$("sort").addEventListener("change",render);["purpose","type"].forEach(id=>$(id).addEventListener("change",render));
 window.addEventListener("hashchange",openHash);
-let requestNo=0;
-function refresh(){const cb="verticeSheet"+(++requestNo);let done=false;const s=document.createElement("script");const clean=()=>{if(done)return false;done=true;clearTimeout(timer);s.remove();delete window[cb];return true};const fail=()=>{if(clean())$("source").textContent=hasLive?"Conexão indisponível · exibindo último catálogo carregado.":"Catálogo demonstrativo · aguardando acesso público à planilha."};window[cb]=res=>{if(res?.status!=="ok"||!Array.isArray(res?.table?.rows)){fail();return}if(!clean())return;data=parseRows(res.table.rows);hasLive=true;syncTypes();render();$("source").textContent="Catálogo sincronizado com Google Sheets · "+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});if(selected){if(available().some(p=>p.id===selected.id)){/* keep current gallery until reopened */}else $("detail").close()}else openHash()};const timer=setTimeout(fail,10000);s.onerror=fail;const q=new URLSearchParams({sheet:"Imoveis",range:"B6:Q500",headers:"0",tqx:"out:json;responseHandler:"+cb,_:String(Date.now())});s.src="https://docs.google.com/spreadsheets/d/"+SHEET_ID+"/gviz/tq?"+q;document.head.append(s)}
+const PHOTO_CATALOG_URL="https://script.google.com/macros/s/AKfycbwomNdjICLtH3Ox7ZwNEVvJdhnJLK13-qo-_ovImZuEdHR2aIvOEUJQd1YYYx8H0edz/exec";
+let requestNo=0, photoFeedWorking=false, pending=false;
+function applyCatalog(res,fromPhotoFeed){
+  data=parseRows(res.table.rows);hasLive=true;if(fromPhotoFeed)photoFeedWorking=true;
+  syncTypes();render();
+  $("source").textContent=(fromPhotoFeed?"Catálogo e fotos sincronizados com Google Sheets · ":"Catálogo sincronizado · fotos da planilha temporariamente indisponíveis · ")+new Date().toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+  if(selected){
+    const next=available().find(p=>p.id===selected.id);
+    if(!next){$("detail").close();return}
+    const oldIndex=photoIndex;
+    openDetail(next.id,false);photoIndex=Math.min(oldIndex,Math.max(0,photos.length-1));displayPhoto();
+  } else openHash();
+}
+function requestCatalog(url,onComplete){
+  const cb="verticeSheet"+(++requestNo);
+  let done=false;
+  const s=document.createElement("script");
+  const finish=res=>{
+    if(done)return;
+    done=true;clearTimeout(timer);s.remove();
+    // A resposta pode chegar depois do timeout.
+    window[cb]=()=>{};setTimeout(()=>delete window[cb],60000);
+    onComplete(res?.status==="ok"&&Array.isArray(res?.table?.rows)?res:null);
+  };
+  window[cb]=finish;
+  const timer=setTimeout(()=>finish(null),14000);
+  s.onerror=()=>finish(null);
+  s.src=url(cb);document.head.append(s);
+}
+function refresh(){
+  if(pending)return;
+  pending=true;
+  requestCatalog(cb=>PHOTO_CATALOG_URL+"?"+new URLSearchParams({callback:cb,_:String(Date.now())}),res=>{
+    if(res){pending=false;applyCatalog(res,true);return}
+    if(photoFeedWorking){pending=false;$("source").textContent="Conexão indisponível · exibindo último catálogo carregado.";return}
+    requestCatalog(cb=>"https://docs.google.com/spreadsheets/d/"+SHEET_ID+"/gviz/tq?"+new URLSearchParams({sheet:"Imoveis",range:"B6:Q500",headers:"0",tqx:"out:json;responseHandler:"+cb,_:String(Date.now())}),fallback=>{
+      pending=false;
+      if(fallback)applyCatalog(fallback,false);
+      else $("source").textContent=hasLive?"Conexão indisponível · exibindo último catálogo carregado.":"Catálogo demonstrativo · aguardando conexão com a planilha.";
+    });
+  });
+}
 syncTypes();render();openHash();refresh();setInterval(refresh,60000);
 </script></body></html>
